@@ -1,0 +1,3 @@
+# Project profiles describe private repos. Only the format guide is published.
+profiles/*
+!profiles/README.md

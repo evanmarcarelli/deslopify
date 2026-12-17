@@ -61,6 +61,8 @@ The concept list in `concepts.md` says *what* matters; it doesn't say *what good
 | Deployment, previews, promotion, rollback, CI | Vercel `deployments-cicd` |
 | Caching: CDN, ISR, revalidation, runtime cache | Vercel `cdn-caching`, `runtime-cache` |
 | Serverless / edge functions: runtime, limits, timeouts, streaming | Vercel `vercel-functions` |
+| AI model choice, token cost, prompt caching, batching, structured output (Claude/Anthropic) | `claude-api` |
+| AI features on Vercel: AI SDK, provider routing, model fallbacks | Vercel `ai-sdk`, `ai-gateway` |
 
 How to use them:
 - **Cite the rule.** When a recommendation, constraint or Architecture entry rests on a skill's guidance, name the source inline: "*(supabase-postgres-best-practices: index foreign keys used in RLS policies)*". This lets the user tell vetted guidance from opinion.

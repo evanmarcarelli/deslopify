@@ -32,6 +32,22 @@ It then stops and asks whether to run the spec as written or adjust it. Add `--r
 
 Ask it to save the spec and it writes to `.claude/specs/<name>.md` in the repo.
 
+## Learn mode
+
+New to building with agents? Add `--learn`:
+
+```
+/deslopify --learn add a field for cleaning fee to the bookings table
+```
+
+The spec explains each engineering concept in plain terms and what would break in your code if it were skipped, and ends with a short glossary. While the work runs, every step ends with a change note: what changed, the principle it applied, why that fits this codebase, the best-practice source, and one thing you can check yourself.
+
+If you have Node installed, learn mode can also open the spec in [lavish-axi](https://github.com/kunchenguid/lavish-axi), a browser view where you click any part of the page and ask "why?". It asks before the first download, runs a pinned version with telemetry off, keeps the page on your machine, and never uses lavish's public share feature.
+
+## Project profiles
+
+For a repo you work in often, a profile tells deslopify that repo's own agents, test and accuracy gates, and the changes that must always wait for you. Profiles live in `profiles/` inside the skill, matched by git remote (`profiles/<owner>__<repo>.md`), and are gitignored so they stay on your machine. See [`profiles/README.md`](profiles/README.md) for the format.
+
 ## Install
 
 Clone into your personal skills folder so it's available in every project:
@@ -48,3 +64,5 @@ git clone https://github.com/evanmarcarelli/deslopify.git ~/.claude/skills/deslo
 | `references/verbs.md` | 30 action verbs, what each commits the agent to, and common verb chains by task type |
 | `references/concepts.md` | 100 engineering concepts grouped by domain, each with the signal that makes it relevant |
 | `references/live-recon.md` | Read-only Supabase and Vercel checks, their safety rules, and which best-practice skill to consult by area |
+| `references/learn-mode.md` | The teaching layer, change notes, and the optional lavish view with its safety settings |
+| `profiles/README.md` | Format for local, per-repo profiles (the profiles themselves are never committed) |
