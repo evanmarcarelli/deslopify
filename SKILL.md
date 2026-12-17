@@ -1,0 +1,118 @@
+---
+name: deslopify
+description: Converts a rough, vague or casual request into a precise engineering spec grounded in the current codebase, structured as Objective, Context, Constraints, Architecture, Execution, Verification and Acceptance Criteria. Use this whenever the user types /deslopify, says "deslopify this", "engineer this prompt", "spec this out", "make this a real prompt", "turn this into a proper task", "clean up my prompt", or gives a loose one-liner for a coding task (e.g. "make the dashboard faster", "fix the login thing", "add AI to the upload flow") and asks for it to be tightened, structured or made technical before work starts.
+---
+
+# Deslopify
+
+Turn a loose request into a spec an agent can execute with high accuracy. The value comes from two things the raw prompt lacks: **grounding** (real files, real dependencies, real data flow in this repo) and **precision** (exact verbs, named engineering concepts, testable completion criteria).
+
+The input is whatever follows the command, or the user's most recent loose request if nothing follows.
+
+## Workflow
+
+### 1. Parse intent
+
+Read the raw prompt and extract, in one or two lines each:
+- **Desired outcome** — what the user wants to be true afterward, in business or user terms.
+- **Task type** — bug, new feature, performance, refactor, data/schema, security, AI/agent, UI/UX, infra/deploy, investigation-only.
+- **Primary verb** — pick from `references/verbs.md`. The verb sets the scope of the work: *Diagnose* is not *Fix*, *Audit* is not *Refactor*. If the prompt hides two jobs (e.g. "figure out why it's slow and fix it" = Profile → Isolate → Refactor), name the chain.
+
+If the request has two or more materially different readings, note them; you will surface them as Open Questions rather than pick silently.
+
+### 2. Ground it in the codebase (recon)
+
+The spec is only as good as its context. Spend a bounded effort (roughly 8–15 read-only tool calls; delegate to an Explore subagent if the repo is large) to collect facts. Do **not** edit anything during recon.
+
+Check, in this order, skipping what doesn't exist:
+1. `CLAUDE.md` / `AGENTS.md` / `README.md` at the repo root — project rules and conventions carry straight into Constraints.
+2. Manifest and config: `package.json`, `pyproject.toml`, `tsconfig.json`, framework configs (`next.config.*`, `vite.config.*`), `.env.example` (never read real `.env` files or print secret values).
+3. Directory shape: top two levels of `src/` / `app/` / `lib/` / `supabase/` / `api/`.
+4. Search for the nouns in the prompt (feature names, page names, table names, component names) with grep/glob to find the files actually involved. Open the 2–5 most relevant and skim them.
+5. Data layer: schema files, migrations, ORM models, RLS policies, edge functions — only if the task touches data.
+6. Tests and tooling: test directories, test runner, lint/typecheck scripts — these become the Verification commands.
+7. `git status` and `git log --oneline -10` if it's a repo — uncommitted WIP is something the spec must protect. If it isn't a repo, note that there's no rollback net; the spec must then require a list of touched files in place of a `git diff`.
+8. External services: which MCP servers, APIs, SDKs (e.g. Supabase, Vercel, Anthropic SDK) the code depends on, from imports and config.
+
+Record what you found as **verified facts with paths**. Anything you inferred without confirming is an **assumption** and must be labeled as one. Never put a file path, function name, table or endpoint in the spec that you didn't see — an invented path sends the executing agent on a wild goose chase, which is worse than no path.
+
+Recon stays free and side-effect-free: no installs, builds, dev servers or paid API calls. If a fact can only be learned by spending money (e.g. a baseline eval against a paid model), make it an Execution step gated on the user's approval with an estimated cost. Consulting another skill to check a fact (an API reference, a framework guide) is fine and doesn't count against the budget.
+
+If there is no codebase (empty folder, greenfield), say so and ground the spec in the stated stack and the user's CLAUDE.md instead.
+
+### 3. Select concepts
+
+Read `references/concepts.md` and pick the **3–8 concepts that actually govern this task** — the ones where getting it wrong would break something. Each chosen concept must be tied to a concrete point in this codebase (e.g. "Row Level Security — `projects` table is read from the client in `src/lib/db.ts`, so the new column must be covered by the existing policy"). A concept with no anchor in the code is decoration; leave it out. Do not list concepts to look thorough.
+
+### 4. Write the spec
+
+Use this exact structure. Write it as instructions to the executing agent (imperative voice), not as a description of the user's wish.
+
+```markdown
+## Engineered Prompt
+
+> **Original:** "<the user's raw prompt, verbatim>"
+> **Task type:** <type> · **Primary verb:** <Verb> (→ <Verb> → <Verb> if chained)
+
+### 1. Objective
+<One or two sentences: the business/technical outcome, starting with the primary verb. State what changes for the user or system, not just what code changes.>
+
+### 2. Context
+- **Stack:** <framework, language, key libs with versions from the manifest>
+- **Relevant files:**
+  - `path/to/file.ts` — <what it does and why it matters here>
+- **Data flow:** <trace the path the relevant data takes today: UI → handler → service → DB/API, using real names>
+- **Dependencies / services:** <APIs, MCP servers, DB, env vars by name only>
+- **Prior decisions:** <conventions from CLAUDE.md, patterns already used in the code that the change should follow>
+- **Assumptions (unverified):** <anything inferred, so the agent checks before relying on it>
+
+### 3. Constraints
+- **Must not change:** <public APIs, schemas, UI copy/layout outside scope, files with uncommitted WIP>
+- **Scope boundary:** <exactly which surfaces are in scope; everything else is reported, not fixed>
+- **Limitations:** <runtime, rate limits, cost, backward compatibility, no new dependencies unless justified>
+
+### 4. Architecture
+- **<Concept>** — <how it applies at a specific point in this codebase>
+- ...(3–8 entries)
+- **Placement:** <where new code lives and why, matching existing module boundaries>
+
+### 5. Execution
+1. **<Verb>** <specific step on specific files>
+2. **<Verb>** ...
+<Ordered, each step small enough to verify. Investigation steps (Reproduce, Trace, Isolate) come before change steps. Mark steps that can run in parallel.>
+
+### 6. Verification
+- <Exact command(s): typecheck, lint, test, build — taken from the project's scripts>
+- <Tests to add: unit / integration / E2E, naming the behavior each proves>
+- <Manual or browser check: the route, the action, the expected observable result>
+- <Regression check: what existing behavior must be re-confirmed>
+
+### 7. Acceptance Criteria
+- [ ] <Binary, observable condition — someone could check it without asking you>
+- [ ] ...
+- [ ] No changes outside the scope boundary; `git diff` (or, outside a repo, the reported list of touched files) shows only the files named in Execution, or explains any extra.
+
+### Open Questions
+<Only real ambiguities that change the implementation. Each with the default you'd take if not answered, and marked **[blocking]** or **[default ok]**. Omit the section if none.>
+```
+
+Guidance on quality:
+- **Specific beats long.** A 40-line spec with real paths outperforms a 150-line spec of generic best practices. Cut any line that would be equally true for any codebase.
+- **Acceptance criteria are binary.** "Page feels faster" is not a criterion; "LCP on `/dashboard` < 2.0s in a production build" is. If a number isn't knowable yet, make measuring it an Execution step and the criterion "improved vs. the baseline recorded in step N".
+- **Verification is evidence, not vibes.** Prefer commands that exit non-zero on failure and checks with a visible expected result.
+- **Preserve the user's intent.** Engineering the prompt must not change what they asked for. If the codebase suggests their request is the wrong fix, say so in Open Questions instead of silently redirecting the spec.
+- **Respect the project's scope rules.** If a good implementation needs something the user's CLAUDE.md treats as out of bounds by default — restructuring an existing module, a new dependency, touching UI outside the named surface — put it in Open Questions as **[blocking]** rather than writing it into Execution.
+- **Blocking vs default.** Mark a question **[blocking]** when the default would spend money, change data or schema, change product behavior the user would notice (pricing, scoring, copy), or break a scope rule. Everything else is **[default ok]**: the executing agent proceeds on the stated default and reports it.
+
+### 5. Hand off
+
+After presenting the spec, stop and ask one question: run it as written, or adjust it. Don't start implementing until the user confirms — the point of the spec is that they can catch a wrong assumption before any code changes.
+
+Exception: if the user's invocation already said to run it (e.g. "engineer this and do it", "/deslopify --run ..."), present the spec and then execute it immediately, treating the spec as the task. Even then, stop at any **[blocking]** question until it's answered.
+
+If the user asks to save it, write it to `.claude/specs/<short-kebab-name>.md` in the repo.
+
+## Reference files
+
+- `references/verbs.md` — the 30 action verbs, what each commits the agent to, and common chains by task type. Read during step 1.
+- `references/concepts.md` — the 100 engineering concepts grouped by domain, each with the signal that makes it relevant. Read during step 3.
