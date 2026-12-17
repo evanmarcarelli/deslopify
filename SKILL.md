@@ -67,6 +67,8 @@ Do not introduce architectural complexity without evidence that the simpler appr
 
 Preserve explicit user requirements and surface disagreements for the user to resolve.
 
+Record the result in the spec's **Problem validation** section.
+
 ### Simplicity and complexity
 
 Prefer the smallest implementation that fully satisfies the acceptance criteria and existing project conventions.
@@ -100,6 +102,15 @@ Use this exact structure. Write it as instructions to the executing agent (imper
 
 ### 1. Objective
 <One or two sentences: the business/technical outcome, starting with the primary verb. State what changes for the user or system, not just what code changes.>
+
+### Problem validation
+- **Desired outcome:** <what the user wants to be true afterward>
+- **Proposed solution:** <the solution the user named, or "none stated">
+- **Verified problem:** <what recon showed is actually wrong, with paths — or "unknown: established by Execution steps N–M">
+- **Assumptions linking them:** <what must be true for the proposed solution to fix the verified problem, each marked verified or unverified>
+- **Simpler routes considered:** <existing functionality, configuration, removing code, fixing a defect, a simpler design — which one the spec uses, and why the others fall short>
+- **Disagreement:** <where the evidence doesn't support the proposed solution; it also goes in Open Questions. Omit if none.>
+<If the problem is unknown, Execution starts with the investigation, and every change step after it names the finding it depends on, so the user can stop before any change if the finding points elsewhere.>
 
 ### 2. Context
 - **Stack:** <framework, language, key libs with versions from the manifest>
