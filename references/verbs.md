@@ -52,6 +52,8 @@ Loose prompts usually hide a chain. Name it in the spec header and order the Exe
 | Observability | "I can't tell what's happening" | Trace → Instrument → Verify |
 | Investigation only | "why does X happen?" | Trace → Isolate → Diagnose (stop — report, don't fix) |
 
+For a single task type, the primary verb is the one that names the main work (e.g. **Scaffold** for a new feature, **Diagnose** for an investigation); the chain's earlier verbs are just the steps that lead there.
+
 When a prompt spans two task types (e.g. "slow *and* gives weird scores" = Performance + AI), merge the chains into one: all measurement and investigation verbs first, then the change verbs, then a single closing Benchmark/Verify. The primary verb is the first one that produces evidence.
 
 "Fix", "build", "implement" and "update" aren't in the table on purpose: they're fine inside an Execution step, but the Objective should lead with the verb that states the real nature of the work.

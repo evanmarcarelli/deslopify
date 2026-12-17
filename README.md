@@ -16,6 +16,14 @@ Claude reads the repo (CLAUDE.md, manifests, the files the prompt is about, sche
 6. **Verification** — the exact commands and checks that prove it works
 7. **Acceptance Criteria** — binary, checkable conditions for "done"
 
+When the task forces a hard-to-reverse choice — data model, tenancy, auth, AI model, infrastructure — the spec adds a **Decision Record**: 2–3 options with tradeoffs, how hard each is to reverse, a recommendation tied to the codebase, and what would make that recommendation wrong. A Hard-to-reverse recommendation always waits for your confirmation.
+
+If the Supabase or Vercel connector is available, it also checks live state, **read-only**:
+- **Supabase:** table inventory plus the security and performance advisors.
+- **Vercel:** project settings and environment variable *names* (never values).
+
+It never writes to either service and never reads secrets or table rows. For database, deployment, caching and function work it consults the matching best-practice skill (`supabase-postgres-best-practices`, the Vercel skills) and cites the rule behind each recommendation.
+
 It then stops and asks whether to run the spec as written or adjust it. Add `--run` to skip that pause:
 
 ```
@@ -39,3 +47,4 @@ git clone https://github.com/evanmarcarelli/deslopify.git ~/.claude/skills/deslo
 | `SKILL.md` | The workflow and output template |
 | `references/verbs.md` | 30 action verbs, what each commits the agent to, and common verb chains by task type |
 | `references/concepts.md` | 100 engineering concepts grouped by domain, each with the signal that makes it relevant |
+| `references/live-recon.md` | Read-only Supabase and Vercel checks, their safety rules, and which best-practice skill to consult by area |
